@@ -109,7 +109,9 @@ def on_broken_pole(*_args) -> None:
             pole_name = pole
 
     if tlo_int("${Cursor.ID}") != 29193 and pole_name != "Empty":
-        mq.cmd("/itemnotify " + pole_name + " leftmouseup")
+        # The name must be one quoted word: Hailstone's /itemnotify takes a quoted item name
+        # (unquoted "Fishing Pole" parses as item "Fishing" + notification "Pole").
+        mq.cmd('/itemnotify "' + pole_name + '" leftmouseup')
     mq.delay(1000, lambda: bool(tlo_int("${Cursor.ID}")))
 
     if tlo_int("${Cursor.ID}"):
