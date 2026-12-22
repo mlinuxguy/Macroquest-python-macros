@@ -31,7 +31,7 @@ import configparser
 import os
 import mq
 
-SETTINGS = os.path.join(os.getcwd(), "giveitems.ini")
+SETTINGS = os.path.join(mq.config_dir(), "giveitems.ini")
 SECTIONS_TYPES = ("Tradeskill", "Collection")
 SETTINGS_SECTION = "Settings"
 EXCLUDED = "ExcludedItems"
