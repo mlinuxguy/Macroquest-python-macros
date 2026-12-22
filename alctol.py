@@ -104,21 +104,32 @@ def buy(amount=20):
         qty = amount - item_count(BOOZE)
     mq.echo("Buying %s done (%d in inventory)." % (BOOZE, item_count(BOOZE)))
 
+def merchant_open():
+    return tlo("${Window[MerchantWnd].Open}", "False").strip().lower() == "true"
+
 def buy_booze():
     if item_count(BOOZE) > 0:
         return
-    if tlo_int("${Spawn[%s].ID}" % MERCHANT) > 0:
-        mq.echo("Time to buy more booze")
+    # The merchant window may already be open (e.g. opened by hand).
+    if not merchant_open():
         mq.cmd("/target %s" % MERCHANT)
-        mq.delay(1000)
+        mq.delay(500)
+        if tlo("${Target.Name}", "").strip().lower() != MERCHANT.lower():
+            mq.echo("Drank it all and cannot buy more because the barmaid is not around.")
+            S["stop"] = True
+            return
+        mq.echo("Time to buy more booze")
         mq.cmd("/click right target")
         mq.delay(3000)
-        buy(20)
-        mq.cmd("/keypress esc")
-        mq.delay(1000)
-        return
-    mq.echo("Drank it all and cannot buy more because the barmaid is not around.")
-    S["stop"] = True
+        if not merchant_open():
+            mq.echo("Drank it all and cannot buy more: the merchant window did not open.")
+            S["stop"] = True
+            return
+    else:
+        mq.echo("Time to buy more booze")
+    buy(20)
+    mq.cmd("/keypress esc")
+    mq.delay(1000)
 
 def main():
     global MERCHANT, BOOZE
