@@ -46,7 +46,7 @@ def main():
     mq.echo("HP: +%s" % val("${Me.HPBonus}"))
     mq.echo("Mana: +%s" % val("${Me.ManaBonus}"))
     mq.echo("Endurance: +%s" % val("${Me.EnduranceBonus}"))
-    mq.echo("HP Regen: %s / 45" % val("${Me.HPRegenBonus}"))
+    mq.echo("HP Regen: +%s / 45" % val("${Me.HPRegenBonus}"))
     rank = alt_rank("Expansive Mind")
     div = {25: 20, 20: 19, 15: 18, 10: 17, 5: 16}.get(rank, 15)
     mq.echo("Mana Regen: +%s / %d" % (val("${Me.ManaRegenBonus}"), div))
