@@ -1,0 +1,154 @@
+"""alctol.py - train Alcohol Tolerance to the level cap by buying and drinking.
+
+Ported from Alctol.mac (Bror / Maskoi / Wirlin).  Stand next to the booze
+merchant; the default buy is Brandy from Brewmaster Berina, but any merchant
+works because booze already in your bags is drunk first.
+
+    /python run alctol [merchant name] [booze] [max skill]
+
+Defaults: merchant "Brewmaster Berina", booze "Brandy", max = your skill cap.
+Stop at any time with /python stop.  Edit CAMP_ON_MAX to camp when finished.
+"""
+import random
+import mq
+
+MERCHANT = "Brewmaster Berina"
+BOOZE = "Brandy"
+CAMP_ON_MAX = False
+
+S = {"max": 0, "explode": False, "drunk": False, "stop": False}
+
+def tlo(expr, default=""):
+    try:
+        v = mq.parse(expr)
+        return default if v is None else str(v)
+    except Exception:
+        return default
+
+def tlo_int(expr, default=0):
+    try:
+        return int(float(tlo(expr, str(default)).strip() or default))
+    except Exception:
+        return default
+
+def skill():
+    return tlo_int("${Me.Skill[Alcohol Tolerance]}")
+
+def skill_cap():
+    return tlo_int("${Me.SkillCap[Alcohol Tolerance]}", 0) or (tlo_int("${Me.Level}") * 5 + 5)
+
+def item_count(name):
+    return tlo_int("${FindItemCount[%s]}" % name)
+
+def on_explode(text=_):
+    S["explode"] = True
+    mq.echo("Too full, waiting to sober up a little...")
+    mq.delay(random.randint(40, 70) * 1000)
+    S["explode"] = False
+
+def on_too_drunk(text=_):
+    S["drunk"] = True
+    mq.echo("Too drunk, waiting to sober up a little...")
+    mq.delay(random.randint(8, 16) * 1000)
+    S["drunk"] = False
+
+def on_skillup(text=_):
+    mq.echo("Alcohol Tolerance increased >> %d <<" % skill())
+    mq.delay(10)
+
+def sober_camp():
+    mq.echo("Waiting to camp until I am sober so that I do not wake up with a hangover.")
+    while tlo_int("${Me.Drunk}") > 0 and not mq.stopping():
+        mq.delay(12000)
+    mq.cmd("/camp")
+
+def check_max():
+    if skill() >= S["max"]:
+        mq.echo("Alcohol Tolerance is at or greater than %d. Quitting!" % S["max"])
+        if CAMP_ON_MAX:
+            sober_camp()
+        S["stop"] = True
+        return True
+    return False
+
+def buy(amount=20):
+    qty = amount - item_count(BOOZE)
+    if qty <= 0:
+        return
+    mq.echo("Buying %s!" % BOOZE)
+    if item_count(BOOZE) >= amount:
+        mq.echo("Done!")
+        return
+    # Pick the merchant's list row whose name matches the booze exactly.
+    row = tlo_int("${Window[MerchantWnd].Child[ItemList].List[=%s,2]}" % BOOZE)
+    if not row:
+        mq.echo("Couldn't find %s on this merchant." % BOOZE)
+        return
+    mq.cmd("/notify MerchantWnd ItemList listselect %d" % row)
+    mq.delay(1000)
+    guard = 0
+    while qty > 0 and not mq.stopping() and guard < 200:
+        guard += 1
+        if qty > 19:
+            # Shift-click buys a full stack (20).
+            mq.cmd("/Shiftkey /notify merchantwnd MW_buy_Button leftmouseup")
+            mq.delay(30000, lambda: item_count(BOOZE) >= amount)
+            mq.echo("%d %s in inventory" % (item_count(BOOZE), BOOZE))
+            mq.delay(30)
+        else:
+            for i in range(1, qty + 1):
+                mq.cmd("/notify merchantwnd MW_buy_Button leftmouseup")
+                mq.doevents()
+                mq.delay(100)
+            mq.delay(100)
+        qty = amount - item_count(BOOZE)
+    mq.echo("Buying %s done (%d in inventory)." % (BOOZE, item_count(BOOZE)))
+
+def buy_booze():
+    if item_count(BOOZE) > 0:
+        return
+    if tlo_int("${Spawn[%s].ID}" % MERCHANT) > 0:
+        mq.echo("Time to buy more booze")
+        mq.cmd("/target %s" % MERCHANT)
+        mq.delay(1000)
+        mq.cmd("/click right target")
+        mq.delay(3000)
+        buy(20)
+        mq.cmd("/keypress esc")
+        mq.delay(1000)
+        return
+    mq.echo("Drank it all and cannot buy more because the barmaid is not around.")
+    S["stop"] = True
+
+def main():
+    global MERCHANT, BOOZE
+    args = mq.get_args()
+    if len(args) > 0:
+        MERCHANT = args[0]
+    if len(args) > 1:
+        BOOZE = args[1]
+    S["max"] = int(args[2]) if len(args) > 2 else skill_cap()
+    mq.echo("Alcohol Tolerance is at %d of %d" % (skill(), S["max"]))
+    mq.register_event("AlctolExplode", "chat", "*If you consumed any more drink you would explode*", on_explode)
+    mq.register_event("AlctolExplode2", "chat", "*You could not possibly drink any more, you would explode*", on_explode)
+    mq.register_event("AlctolTooDrunk", "chat", "*You could not possibly consume more alcohol or become more intoxicated*", on_too_drunk)
+    mq.register_event("AlctolSkillUp", "chat", "*You have become better at Alcohol Tolerance*", on_skillup)
+
+    while not S["stop"] and not mq.stopping():
+        if check_max():
+            break
+        buy_booze()
+        if S["stop"]:
+            break
+        # Drink until we run out, sobering up when the game complains.
+        while not S["stop"] and not mq.stopping() and item_count(BOOZE) > 0:
+            if tlo_int("${Me.Drunk}") == 200:
+                mq.delay(6000)
+            mq.cmd('/useitem "%s"' % BOOZE)
+            mq.delay(1000)
+            mq.doevents()
+        mq.doevents()
+        check_max()
+
+if __name__ == "__main__":
+    main()
