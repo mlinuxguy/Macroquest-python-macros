@@ -15,7 +15,7 @@ JUNK_IDS = {16925, 16933, 8238, 21612, 21614, 9686, 10269, 3061, 3059}
 
 state = {"stop": False}
 
-def out_of_stuff(text=_):
+def out_of_stuff(text=""):
     state["stop"] = True
     mq.echo("combine: out of components, stopping.")
 

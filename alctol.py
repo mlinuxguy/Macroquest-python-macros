@@ -40,19 +40,19 @@ def skill_cap():
 def item_count(name):
     return tlo_int("${FindItemCount[%s]}" % name)
 
-def on_explode(text=_):
+def on_explode(text=""):
     S["explode"] = True
     mq.echo("Too full, waiting to sober up a little...")
     mq.delay(random.randint(40, 70) * 1000)
     S["explode"] = False
 
-def on_too_drunk(text=_):
+def on_too_drunk(text=""):
     S["drunk"] = True
     mq.echo("Too drunk, waiting to sober up a little...")
     mq.delay(random.randint(8, 16) * 1000)
     S["drunk"] = False
 
-def on_skillup(text=_):
+def on_skillup(text=""):
     mq.echo("Alcohol Tolerance increased >> %d <<" % skill())
     mq.delay(10)
 

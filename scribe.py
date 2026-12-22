@@ -101,7 +101,7 @@ def buy_from_merchant(tomes=False):
                 # Prefer the highest rank we don't know yet: skip a lower rank
                 # if a higher rank is already known or in the bags.
                 if not any(x in name for x in ("Rk. II", "Rk. III")):
-                    if tome_base:
+                    if tomes:
                         if combat_has(base + " Rk. II") or combat_has(base + " Rk. III"):
                             a += 1
                             continue
@@ -145,7 +145,6 @@ def buy_line(is_scroll, name):
 
 def do_scribe(spell_hint=""):
     """Put the item on the cursor into the first free spell book slot."""
-    clear_cursor_place = False
     # Find first empty book slot.  Book slots are 1..N.
     slot = 1
     while slot < 400 and tlo_int("${Me.Book[%d].ID}" % slot) != 0:

@@ -11,7 +11,7 @@ import mq
 
 state = {"stop": False}
 
-def out_of_stuff(text=_):
+def out_of_stuff(text=""):
     state["stop"] = True
     mq.echo("combine-destroy: out of components, stopping.")
 
