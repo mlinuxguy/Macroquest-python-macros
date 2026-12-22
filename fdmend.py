@@ -76,6 +76,9 @@ def on_tell(text):
 
 def main():
     mq.register_event("fdmend_tell", "chat", "*tells you*", on_tell)
+    fd = skill_value("Feign Death")
+    mend = skill_value("Mend")
+    mq.echo("Feign Death: %d / %d, Mend: %d / %d" % (fd, GOAL, mend, GOAL))
     try:
         while not mq.stopping():
             # A tell callback may have started a pause; wait it out first.
@@ -107,6 +110,7 @@ def main():
 
     if mq.stopping():
         return
+    mq.echo("Both skills are at %d; camping." % GOAL)
     mq.cmd("/stand")
     mq.cmd("/camp")
     mq.exit(0)
