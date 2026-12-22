@@ -40,7 +40,19 @@ def skill():
     return max(v, S["seen"])
 
 def skill_cap():
-    return tlo_int("${Me.SkillCap[Alcohol Tolerance]}", 0) or (tlo_int("${Me.Level}") * 5 + 5)
+    # Me.SkillCap is not a Hailstone TLO member; the cap lives on Skill[...].
+    for expr in ("${Skill[67].SkillCap}", "${Skill[Alcohol Tolerance].SkillCap}"):
+        v = tlo_int(expr, 0)
+        if v > 0:
+            return v
+    return tlo_int("${Me.Level}") * 5 + 5
+
+def probe():
+    # Only printed when the skill read comes back 0, so one run shows which TLO failed.
+    for expr in ("${Me.Level}", "${Me.Skill[67]}", "${Me.Skill[Alcohol Tolerance]}",
+                 "${Skill[67].SkillCap}", "${Skill[Alcohol Tolerance].SkillCap}",
+                 "${Me.Skill[16]}", "${Me.Skill[Defense]}"):
+        mq.echo("  probe %s = [%s]" % (expr, tlo(expr, "<empty>")))
 
 def item_count(name):
     return tlo_int("${FindItemCount[%s]}" % name)
@@ -156,7 +168,10 @@ def main():
     if len(args) > 1:
         BOOZE = args[1]
     S["max"] = int(args[2]) if len(args) > 2 else skill_cap()
-    mq.echo("Alcohol Tolerance is at %d of %d" % (skill(), S["max"]))
+    cur = skill()
+    mq.echo("Alcohol Tolerance is at %d of %d" % (cur, S["max"]))
+    if cur <= 0:
+        probe()
     mq.register_event("AlctolExplode", "chat", "*If you consumed any more drink you would explode*", on_explode)
     mq.register_event("AlctolExplode2", "chat", "*You could not possibly drink any more, you would explode*", on_explode)
     mq.register_event("AlctolTooDrunk", "chat", "*You could not possibly consume more alcohol or become more intoxicated*", on_too_drunk)
