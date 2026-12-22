@@ -10,13 +10,14 @@ Defaults: merchant "Brewmaster Berina", booze "Brandy", max = your skill cap.
 Stop at any time with /python stop.  Edit CAMP_ON_MAX to camp when finished.
 """
 import random
+import re
 import mq
 
 MERCHANT = "Brewmaster Berina"
 BOOZE = "Brandy"
 CAMP_ON_MAX = False
 
-S = {"max": 0, "explode": False, "drunk": False, "stop": False}
+S = {"max": 0, "seen": 0, "explode": False, "drunk": False, "stop": False}
 
 def tlo(expr, default=""):
     try:
@@ -32,7 +33,11 @@ def tlo_int(expr, default=0):
         return default
 
 def skill():
-    return tlo_int("${Me.Skill[Alcohol Tolerance]}")
+    # Alcohol Tolerance is skill 66; Me.Skill's numeric index is 1-based.
+    v = tlo_int("${Me.Skill[67]}")
+    if not v:
+        v = tlo_int("${Me.Skill[Alcohol Tolerance]}")
+    return max(v, S["seen"])
 
 def skill_cap():
     return tlo_int("${Me.SkillCap[Alcohol Tolerance]}", 0) or (tlo_int("${Me.Level}") * 5 + 5)
@@ -53,7 +58,18 @@ def on_too_drunk(text=""):
     S["drunk"] = False
 
 def on_skillup(text=""):
+    # "You have become better at Alcohol Tolerance! (N)" carries the new value.
+    m = re.search(r"\((\d+)\)", text or "")
+    if m:
+        S["seen"] = max(S["seen"], int(m.group(1)))
+    # The chat line can arrive a moment before the skill value is updated.
+    mq.delay(500)
     mq.echo("Alcohol Tolerance increased >> %d <<" % skill())
+    if skill() >= S["max"]:
+        mq.echo("Alcohol Tolerance is at or greater than %d. Quitting!" % S["max"])
+        if CAMP_ON_MAX:
+            sober_camp()
+        S["stop"] = True
     mq.delay(10)
 
 def sober_camp():
@@ -112,13 +128,14 @@ def buy_booze():
         return
     # The merchant window may already be open (e.g. opened by hand).
     if not merchant_open():
-        mq.cmd("/target %s" % MERCHANT)
-        mq.delay(500)
-        if tlo("${Target.Name}", "").strip().lower() != MERCHANT.lower():
+        sid = tlo_int("${Spawn[%s].ID}" % MERCHANT)
+        if sid <= 0:
             mq.echo("Drank it all and cannot buy more because the barmaid is not around.")
             S["stop"] = True
             return
         mq.echo("Time to buy more booze")
+        mq.cmd("/target %s" % MERCHANT)
+        mq.delay(1000)
         mq.cmd("/click right target")
         mq.delay(3000)
         if not merchant_open():
@@ -128,7 +145,7 @@ def buy_booze():
     else:
         mq.echo("Time to buy more booze")
     buy(20)
-    mq.cmd("/keypress esc")
+    mq.cmd("/keypress ESCAPE")
     mq.delay(1000)
 
 def main():
@@ -153,6 +170,8 @@ def main():
             break
         # Drink until we run out, sobering up when the game complains.
         while not S["stop"] and not mq.stopping() and item_count(BOOZE) > 0:
+            if check_max():
+                break
             if tlo_int("${Me.Drunk}") == 200:
                 mq.delay(6000)
             mq.cmd('/useitem "%s"' % BOOZE)
