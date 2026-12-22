@@ -61,7 +61,7 @@ def skill_value(skill):
 def skill_cap(skill):
     if not skill:
         return 0
-    return tlo_int("${Me.SkillCap[%s]}" % skill)
+    return tlo_int("${Skill[%s].SkillCap}" % skill)
 
 def level_cap():
     return tlo_int("${Me.Level}") * 5 + 5
