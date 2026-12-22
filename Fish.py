@@ -21,7 +21,10 @@ BEER_DRINK = 2           # beers to drink per round of fishing
 
 
 def tlo(expr: str) -> str:
-    return mq.parse_tlo(expr)
+    # parse_tlo returns None when the client cannot expand the expression (and the
+    # host call can also come back empty when the tick was stale); callers expect a str.
+    value = mq.parse_tlo(expr)
+    return "" if value is None else value
 
 
 def tlo_int(expr: str) -> int:
@@ -200,8 +203,16 @@ def main() -> None:
             if cursor_name in ("Tattered Cloth Sandal", "Rusty Dagger", "Fish Scales"):
                 current_id = cursor_id
                 info("\\arDestroying\\aw:\\ao " + cursor_name)
-                mq.cmd("/destroy")
+                # /destroy asks the inventory's confirmation question; /destroycursor <id> is
+                # Hailstone's no-question form for scripts, and only acts on this exact item.
+                mq.cmd(f"/destroycursor {cursor_id}")
                 mq.delay(1000, lambda: tlo_int("${Cursor.ID}") != current_id)
+                if tlo_int("${Cursor.ID}") == current_id:
+                    # Kept-item protection, a bag, or a destroy the client refused: stow it
+                    # rather than spinning on the same cursor item forever.
+                    info("Could not destroy it; stowing instead.")
+                    mq.cmd("/autoinventory")
+                    mq.delay(1000, lambda: tlo_int("${Cursor.ID}") != current_id)
             else:
                 current_id = cursor_id
                 if cursor_name != "Summoned: Ale":
