@@ -133,9 +133,14 @@ def buy_spells(min_level, max_level):
     if not truthy("${Merchant.Open}"):
         return
     mq.delay(2000)
-    if tint("${Merchant.Items}") == 0:
+    n_items = tint("${Merchant.Items}")
+    mq.echo("scribe: merchant lists %d items (open=%s, level=%s, class=%s, platinum=%s, deity=%s)"
+            % (n_items, tlo("${Merchant.Open}"), tlo("${Me.Level}"), cls(),
+               tlo("${Me.Platinum}"), my_deity()))
+    if n_items == 0:
         return
     deity = my_deity()
+    shown = 0
     a = 1
     while not mq.stopping():
         n_items = tint("${Merchant.Items}")
@@ -152,6 +157,12 @@ def buy_spells(min_level, max_level):
         price_plat = tint(base + ".BuyPrice") // 1000
         plat = tint("${Me.Platinum}")
         is_scroll = tlo(base + ".Type").strip().lower() == "scroll"
+        if shown < 15:
+            mq.echo("scribe: item %d: %r spell=%r lvl=%d type=%r price_cp=%s book=%s inv=%d"
+                    % (a, item_name, sname, level, tlo(base + ".Type").strip(),
+                       tlo(base + ".BuyPrice"), tlo("${Me.Book[%s]}" % sname if sname else ""),
+                       item_count(item_name) if item_name else 0))
+            shown += 1
         if (sname and item_name and is_scroll and min_level <= level <= max_level
                 and price_plat < plat and not book_known(sname)
                 and item_count(item_name) == 0):
