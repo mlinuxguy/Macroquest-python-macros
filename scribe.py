@@ -129,6 +129,20 @@ def buy_one(item_name):
     return False
 
 
+def _fmt_stats(stats):
+    order = ("not scroll", "outside level range", "too expensive", "already in spellbook",
+             "already in inventory", "known higher rank", "deity restriction",
+             "already known ability", "bought", "unreadable")
+    parts = []
+    for k in order:
+        if stats.get(k):
+            parts.append("%s=%d" % (k, stats[k]))
+    for k, v in stats.items():
+        if k not in order and v:
+            parts.append("%s=%d" % (k, v))
+    return ", ".join(parts) if parts else "none"
+
+
 def buy_spells(min_level, max_level):
     if not truthy("${Merchant.Open}"):
         return
@@ -140,16 +154,17 @@ def buy_spells(min_level, max_level):
     if n_items == 0:
         return
     deity = my_deity()
-    shown = 0
+    stats = {}
     a = 1
     while not mq.stopping():
         n_items = tint("${Merchant.Items}")
         if a > n_items or n_items == 0:
             break
         if not free_inventory():
-            return
+            stats["inventory full"] = stats.get("inventory full", 0) + 1
+            break
         if not truthy("${Merchant.Open}"):
-            return
+            break
         base = "${Merchant.Item[%d]" % a
         item_name = tlo("${Merchant.Item[%d]}" % a).strip()
         sname = tlo(base + ".Spell.Name}").strip()
@@ -157,39 +172,45 @@ def buy_spells(min_level, max_level):
         price_plat = tint(base + ".BuyPrice}") // 1000
         plat = tint("${Me.Platinum}")
         item_type = tlo(base + ".Type}").strip()
-        is_scroll = item_type.lower() == "scroll"
-        if shown < 15:
-            mq.echo("scribe: item %d: %r spell=%r lvl=%d type=%r price_cp=%s book=%s inv=%d"
-                    % (a, item_name, sname, level, item_type,
-                       tint(base + ".BuyPrice}"), tint("${Me.Book[%s]}" % sname) if sname else 0,
-                       item_count(item_name) if item_name else 0))
-            shown += 1
-        if (sname and item_name and is_scroll and min_level <= level <= max_level
-                and price_plat < plat and not book_known(sname)
-                and item_count(item_name) == 0):
-            spell = base_spell_name(sname)
-            if combat_known(spell):
-                mq.echo("I already know %s" % spell)
-                a += 1
-                continue
-            if (combat_known(spell + " Rk. II") or item_count(item_name + " Rk. II")
-                    or combat_known(spell + " Rk. III") or item_count(item_name + " Rk. III")):
-                mq.echo("Skipping lower rank of %s" % spell)
-                a += 1
-                continue
-            if truthy(base + ".Deities}"):
-                m_deity = tlo(base + ".Deity[1]}").strip()
-                if m_deity and deity.lower() != m_deity.lower():
-                    mq.echo("Unable to use %s because of deity" % spell)
-                    a += 1
-                    continue
-            if (book_known(spell + " Rk. II") or item_count(spell + " Rk. II")
-                    or book_known(spell + " Rk. III") or item_count(spell + " Rk. III")):
-                mq.echo("Skipping lower rank of %s" % spell)
-                a += 1
-                continue
-            buy_one(item_name)
         a += 1
+        if not (sname and item_name):
+            stats["unreadable"] = stats.get("unreadable", 0) + 1
+            continue
+        if item_type.lower() != "scroll":
+            stats["not scroll"] = stats.get("not scroll", 0) + 1
+            continue
+        if not (min_level <= level <= max_level):
+            stats["outside level range"] = stats.get("outside level range", 0) + 1
+            continue
+        if price_plat >= plat:
+            stats["too expensive"] = stats.get("too expensive", 0) + 1
+            continue
+        if book_known(sname):
+            stats["already in spellbook"] = stats.get("already in spellbook", 0) + 1
+            continue
+        if item_count(item_name) > 0:
+            stats["already in inventory"] = stats.get("already in inventory", 0) + 1
+            continue
+        spell = base_spell_name(sname)
+        if combat_known(spell):
+            stats["already known ability"] = stats.get("already known ability", 0) + 1
+            continue
+        if (combat_known(spell + " Rk. II") or item_count(item_name + " Rk. II")
+                or combat_known(spell + " Rk. III") or item_count(item_name + " Rk. III")):
+            stats["known higher rank"] = stats.get("known higher rank", 0) + 1
+            continue
+        if truthy(base + ".Deities}"):
+            m_deity = tlo(base + ".Deity[1]}").strip()
+            if m_deity and deity.lower() != m_deity.lower():
+                stats["deity restriction"] = stats.get("deity restriction", 0) + 1
+                continue
+        if (book_known(spell + " Rk. II") or item_count(spell + " Rk. II")
+                or book_known(spell + " Rk. III") or item_count(spell + " Rk. III")):
+            stats["known higher rank"] = stats.get("known higher rank", 0) + 1
+            continue
+        if buy_one(item_name):
+            stats["bought"] = stats.get("bought", 0) + 1
+    mq.echo("scribe: purchase scan complete: %s" % _fmt_stats(stats))
 
 
 def buy_tomes(min_level, max_level):
@@ -198,15 +219,16 @@ def buy_tomes(min_level, max_level):
     mq.delay(2000)
     if tint("${Merchant.Items}") == 0:
         return
+    stats = {}
     a = 1
     while not mq.stopping():
         n_items = tint("${Merchant.Items}")
         if a > n_items or n_items == 0:
             break
         if not free_inventory():
-            return
+            break
         if not truthy("${Merchant.Open}"):
-            return
+            break
         base = "${Merchant.Item[%d]" % a
         item_name = tlo("${Merchant.Item[%d]}" % a).strip()
         sname = tlo(base + ".Spell.Name}").strip()
@@ -214,25 +236,33 @@ def buy_tomes(min_level, max_level):
         price_plat = tint(base + ".BuyPrice}") // 1000
         plat = tint("${Me.Platinum}")
         item_type = tlo(base + ".Type}").strip()
-        is_scroll = item_type.lower() == "scroll"
-        if (sname and item_name and is_scroll and min_level <= level <= max_level
-                and price_plat < plat):
-            spell = base_spell_name(sname)
-            if combat_known(spell):
-                mq.echo("I already know %s" % spell)
-                a += 1
-                continue
-            if item_count(item_name) > 0:
-                mq.echo("I already have %s in inventory" % item_name)
-                a += 1
-                continue
-            if (combat_known(spell + " Rk. II") or item_count(item_name + " Rk. II")
-                    or combat_known(spell + " Rk. III") or item_count(item_name + " Rk. III")):
-                mq.echo("Skipping lower rank of %s" % spell)
-                a += 1
-                continue
-            buy_one(item_name)
         a += 1
+        if not (sname and item_name):
+            stats["unreadable"] = stats.get("unreadable", 0) + 1
+            continue
+        if item_type.lower() != "scroll":
+            stats["not scroll"] = stats.get("not scroll", 0) + 1
+            continue
+        if not (min_level <= level <= max_level):
+            stats["outside level range"] = stats.get("outside level range", 0) + 1
+            continue
+        if price_plat >= plat:
+            stats["too expensive"] = stats.get("too expensive", 0) + 1
+            continue
+        spell = base_spell_name(sname)
+        if combat_known(spell):
+            stats["already known ability"] = stats.get("already known ability", 0) + 1
+            continue
+        if item_count(item_name) > 0:
+            stats["already in inventory"] = stats.get("already in inventory", 0) + 1
+            continue
+        if (combat_known(spell + " Rk. II") or item_count(item_name + " Rk. II")
+                or combat_known(spell + " Rk. III") or item_count(item_name + " Rk. III")):
+            stats["known higher rank"] = stats.get("known higher rank", 0) + 1
+            continue
+        if buy_one(item_name):
+            stats["bought"] = stats.get("bought", 0) + 1
+    mq.echo("scribe: tome purchase scan complete: %s" % _fmt_stats(stats))
 
 
 def do_scribe():
