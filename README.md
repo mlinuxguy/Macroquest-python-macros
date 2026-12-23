@@ -22,6 +22,7 @@ Copy the `.py` files into `H:\hailstone\scripts\python\`, then in game:
 | --- | --- | --- |
 | `alctol.py` | `/python run alctol [merchant] [booze] [max skill]` | Train Alcohol Tolerance to the cap by buying and drinking. Target the merchant first. |
 | `ClickyList.py` | `/python run ClickyList` | Port of E3Next `ClickyList/init.lua`: ImGui window listing clicky items with spell, recast, timer, min level and location; click to inspect. Needs the HSPython build with `import imgui` bindings. |
+| `clue.py` | `/python run clue` | Port of E3Next `clue/init.lua`: Project Lazarus "Clue" solo mission tracker ImGui window - tracks the Who/Where/What clues from chat and ground spawns, suspect/location NPC visits, floor picker and travel/talk buttons. Needs the HSPython build with the `columns`/`combo`/`push_item_width` imgui bindings. |
 | `combine.py` | `/python run combine` | Clicks Combine in the open TradeskillWnd repeatedly, keeping products (destroys junk IDs). Stops when components run out. |
 | `combine-destroy.py` | `/python run combine-destroy` | Same, but destroys every product. |
 | `giveitems.py` | `/python run giveitems ...` | Give Tradeskill/Collectible/listed items to a targeted PC or NPC, or `/autobank` them. Reads `giveitems.ini`; run with `help` for flags. |
