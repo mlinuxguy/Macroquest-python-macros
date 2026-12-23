@@ -44,6 +44,9 @@ def tlo_int(expr, default=0):
     except Exception:
         return default
 
+def tlo_bool(expr):
+    return tlo(expr).strip().upper() == "TRUE"
+
 def spell_name():
     return tlo("${Me.Gem[%d]}" % S["gem"]).strip()
 
@@ -86,7 +89,7 @@ def on_clarity_fades(text):
     # Enchanters re-cast Clarity on themselves when it fades.
     if tlo("${Me.Class.ShortName}").upper() != "ENC":
         return
-    if tlo_int("${Me.SpellReady[Clarity]}") == 0:
+    if not tlo_bool("${Me.SpellReady[Clarity]}"):
         return
     if tlo_int("${Me.CurrentMana}") <= tlo_int("${Spell[Clarity].Mana}"):
         return
@@ -181,7 +184,7 @@ def main():
             mq.cmd("/stand")
             mq.delay(1000)
 
-        if tlo_int("${Me.SpellReady[%d]}" % S["gem"]) == 0:
+        if not tlo_bool("${Me.SpellReady[%d]}" % S["gem"]):
             mq.doevents()
             mq.delay(250)
             continue
