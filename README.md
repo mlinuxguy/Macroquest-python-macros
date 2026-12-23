@@ -21,6 +21,7 @@ Copy the `.py` files into `H:\hailstone\scripts\python\`, then in game:
 | Script | Run as | Notes |
 | --- | --- | --- |
 | `alctol.py` | `/python run alctol [merchant] [booze] [max skill]` | Train Alcohol Tolerance to the cap by buying and drinking. Target the merchant first. |
+| `ClickyList.py` | `/python run ClickyList` | Port of E3Next `ClickyList/init.lua`: ImGui window listing clicky items with spell, recast, timer, min level and location; click to inspect. Needs the HSPython build with `import imgui` bindings. |
 | `combine.py` | `/python run combine` | Clicks Combine in the open TradeskillWnd repeatedly, keeping products (destroys junk IDs). Stops when components run out. |
 | `combine-destroy.py` | `/python run combine-destroy` | Same, but destroys every product. |
 | `giveitems.py` | `/python run giveitems ...` | Give Tradeskill/Collectible/listed items to a targeted PC or NPC, or `/autobank` them. Reads `giveitems.ini`; run with `help` for flags. |
