@@ -146,7 +146,7 @@ def main():
         return
 
     S["main_skill"] = spell_field("Skill")
-    mq.register_event("practice_NotTakeHold", "chat", "Your spell did not take hold.", on_not_take_hold)
+    mq.register_event("practice_NotTakeHold", "chat", "*did not take hold*", on_not_take_hold)
     mq.register_event("practice_ClarityFades", "chat", "The cool breeze fades.", on_clarity_fades)
     mq.register_event("practice_SkillUp", "chat", "You have become better at *", on_skill_up)
     mq.register_event("practice_ESC", "chat", "*You no longer have a target.*", on_esc)
