@@ -23,6 +23,9 @@ Notes on the port:
     exact-name form, as in MacroQuest), Cursor.ID, Me.FreeInventory and
     Me.ItemReady[Lucky Coin] (TRUE/FALSE text).
   * /useitem Lucky Coin and /autoinventory are Hailstone commands too.
+  * ${EverQuest.Server} is the login server's entry verbatim, which for
+    this world is "[] Project Lazarus", so the name is compared after
+    bracketed tags are stripped and case is folded.
 
 UNVERIFIED IN GAME: no character had a Lucky Coin to test with, so the
 /useitem, the cursor waits and the prize auto-inventory were only checked
@@ -55,6 +58,20 @@ def server_name():
     return mq.parse("${EverQuest.Server}") or ""
 
 
+def bare_server(name):
+    """Drop the login server's bracketed tags: '[] Project Lazarus' -> 'Project Lazarus'."""
+    out = ""
+    depth = 0
+    for ch in name:
+        if ch == "[":
+            depth += 1
+        elif ch == "]" and depth:
+            depth -= 1
+        elif depth == 0:
+            out += ch
+    return " ".join(out.split())
+
+
 def coin_count(name="=" + COIN):
     return parse_int("${FindItemCount[%s]}" % name)
 
@@ -74,7 +91,7 @@ def item_ready(name):
 def main():
     mq.echo("Starting Lucky Coin Check...")
     server = server_name()
-    if server != SERVER:
+    if bare_server(server).lower() != SERVER.lower():
         mq.echo("Lucky Coin: This is a script intended for the %s server. The detected server is: %s. Exiting."
                 % (SERVER, server))
         return
