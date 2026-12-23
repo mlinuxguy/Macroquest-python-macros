@@ -56,6 +56,14 @@ def spell_field(field):
         return ""
     return tlo("${Spell[%s].%s}" % (name, field)).strip()
 
+def skill_name_from_value(value):
+    """Spell.Skill is a skill name in MQ, the 0-based skill id in Hailstone."""
+    value = (value or "").strip()
+    if value.isdigit():
+        # ${Skill[n]} is 1-based for numbers.
+        return tlo("${Skill[%d].Name}" % (int(value) + 1)).strip()
+    return value
+
 def skill_value(skill):
     if not skill:
         return 0
@@ -70,7 +78,7 @@ def level_cap():
     return tlo_int("${Me.Level}") * 5 + 5
 
 def results(why):
-    skill = S["main_skill"] or spell_field("Skill")
+    skill = S["main_skill"] or skill_name_from_value(spell_field("Skill"))
     val = skill_value(skill)
     mq.echo("Results: %s (%d) -- Total of %d skillups!" % (skill or "spell skill", val, S["main_ups"]))
     mq.echo("Total other skillups (not %s) -- %d." % (skill or "spell skill", S["sec_ups"]))
@@ -101,7 +109,7 @@ def on_clarity_fades(text):
 
 def on_skill_up(text):
     # "You have become better at <skill>! (<value>)"
-    skill = S["main_skill"] or spell_field("Skill")
+    skill = S["main_skill"] or skill_name_from_value(spell_field("Skill"))
     low = text.lower()
     if skill and skill.lower() in low:
         S["main_ups"] += 1
@@ -145,7 +153,7 @@ def main():
         mq.echo("practice: no spell memorized in gem %d." % S["gem"])
         return
 
-    S["main_skill"] = spell_field("Skill")
+    S["main_skill"] = skill_name_from_value(spell_field("Skill"))
     mq.register_event("practice_NotTakeHold", "chat", "*did not take hold*", on_not_take_hold)
     mq.register_event("practice_ClarityFades", "chat", "The cool breeze fades.", on_clarity_fades)
     mq.register_event("practice_SkillUp", "chat", "You have become better at *", on_skill_up)
