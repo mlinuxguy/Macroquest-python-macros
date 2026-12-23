@@ -24,6 +24,7 @@ Copy the `.py` files into `H:\hailstone\scripts\python\`, then in game:
 | `combine.py` | `/python run combine` | Clicks Combine in the open TradeskillWnd repeatedly, keeping products (destroys junk IDs). Stops when components run out. |
 | `combine-destroy.py` | `/python run combine-destroy` | Same, but destroys every product. |
 | `giveitems.py` | `/python run giveitems ...` | Give Tradeskill/Collectible/listed items to a targeted PC or NPC, or `/autobank` them. Reads `giveitems.ini`; run with `help` for flags. |
+| `lcoin.py` | `/python run lcoin` | Port of E3Next `lcoin/init.lua`: uses every Lucky Coin on Project Lazarus and stows the prizes. Refuses other servers, aborts on a busy cursor or too few free slots. |
 | `practice.py` | `/python run practice [gem] [target]` | Practice a spell skill on a target, medding/clarity as needed. |
 | `scribe.py` | `/python run scribe [min lvl] [max lvl]` | Buy unknown spells/tomes from an open merchant and scribe from bags. |
 | `Fish.py` | `/python run Fish` | Original `.macpy` port. |
