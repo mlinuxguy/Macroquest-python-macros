@@ -150,17 +150,18 @@ def buy_spells(min_level, max_level):
             return
         if not truthy("${Merchant.Open}"):
             return
-        base = "${Merchant.Item[%d]}" % a
-        sname = tlo(base + ".Spell.Name").strip()
-        item_name = tlo(base).strip()
-        level = tint(base + ".Spell.Level")
-        price_plat = tint(base + ".BuyPrice") // 1000
+        base = "${Merchant.Item[%d]" % a
+        item_name = tlo("${Merchant.Item[%d]}" % a).strip()
+        sname = tlo(base + ".Spell.Name}").strip()
+        level = tint(base + ".Spell.Level}")
+        price_plat = tint(base + ".BuyPrice}") // 1000
         plat = tint("${Me.Platinum}")
-        is_scroll = tlo(base + ".Type").strip().lower() == "scroll"
+        item_type = tlo(base + ".Type}").strip()
+        is_scroll = item_type.lower() == "scroll"
         if shown < 15:
             mq.echo("scribe: item %d: %r spell=%r lvl=%d type=%r price_cp=%s book=%s inv=%d"
-                    % (a, item_name, sname, level, tlo(base + ".Type").strip(),
-                       tlo(base + ".BuyPrice"), tlo("${Me.Book[%s]}" % sname if sname else ""),
+                    % (a, item_name, sname, level, item_type,
+                       tint(base + ".BuyPrice}"), tint("${Me.Book[%s]}" % sname) if sname else 0,
                        item_count(item_name) if item_name else 0))
             shown += 1
         if (sname and item_name and is_scroll and min_level <= level <= max_level
@@ -176,8 +177,8 @@ def buy_spells(min_level, max_level):
                 mq.echo("Skipping lower rank of %s" % spell)
                 a += 1
                 continue
-            if truthy(base + ".Deities"):
-                m_deity = tlo(base + ".Deity[1]").strip()
+            if truthy(base + ".Deities}"):
+                m_deity = tlo(base + ".Deity[1]}").strip()
                 if m_deity and deity.lower() != m_deity.lower():
                     mq.echo("Unable to use %s because of deity" % spell)
                     a += 1
@@ -206,13 +207,14 @@ def buy_tomes(min_level, max_level):
             return
         if not truthy("${Merchant.Open}"):
             return
-        base = "${Merchant.Item[%d]}" % a
-        sname = tlo(base + ".Spell.Name").strip()
-        item_name = tlo(base).strip()
-        level = tint(base + ".Spell.Level")
-        price_plat = tint(base + ".BuyPrice") // 1000
+        base = "${Merchant.Item[%d]" % a
+        item_name = tlo("${Merchant.Item[%d]}" % a).strip()
+        sname = tlo(base + ".Spell.Name}").strip()
+        level = tint(base + ".Spell.Level}")
+        price_plat = tint(base + ".BuyPrice}") // 1000
         plat = tint("${Me.Platinum}")
-        is_scroll = tlo(base + ".Type").strip().lower() == "scroll"
+        item_type = tlo(base + ".Type}").strip()
+        is_scroll = item_type.lower() == "scroll"
         if (sname and item_name and is_scroll and min_level <= level <= max_level
                 and price_plat < plat):
             spell = base_spell_name(sname)
